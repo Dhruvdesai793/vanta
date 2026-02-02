@@ -24,6 +24,7 @@ import { IsolationChamber } from "@/components/ui/IsolationChamber";
 // ... existing imports
 
 import { CustomCursor } from "@/components/ui/CustomCursor";
+import { SmoothScroll } from "@/components/ui/SmoothScroll";
 
 // ... existing imports
 
@@ -38,6 +39,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased font-sans bg-black text-white cursor-none`}
       >
         <IsolationProvider>
+          <SmoothScroll />
           <CustomCursor />
           <IsolationChamber />
           {children}

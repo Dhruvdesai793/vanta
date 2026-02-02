@@ -1,79 +1,87 @@
-### Part 1: The "vanta/ui Monolith" Mega-Prompt
 
-**PROMPT START**
+PROMPT START
 
-> **Role:** You are a Creative Technologist specializing in single-page high-performance web applications.
-> **Task:** Build a single-page monolith for **vanta/ui**. The site is a high-end showcase of 5 elite navigation components. There is no navigation to other pages; all interactions happen via state-driven transitions on the homepage.
-> **Tech Stack:** Next.js (App Router), Tailwind CSS v4, GSAP (with Flip and ScrollTrigger), and Framer Motion.
-> **The Aesthetic Interface:**
-> * **Theme:** "Obsidian & Chrome." Pure black backgrounds (`#000000`), razor-thin borders (`#111111`), and high-frequency accents (`#0070F3` or `#FF3300`).
-> * **Typography:** Use a variable font that shifts weight on hover.
-> * **UX:** The site should feel like a "Control Surface." Use custom cursors that morph based on the element they hover over.
-> 
-> 
-> **Core Features:**
-> 1. **The "Event Horizon" Hero:** A massive GSAP-driven landing animation where the title "VANTA/UI" fragments into 5 shards. Each shard represents one of the 5 nav components.
-> 2. **The "Specimen Matrix":** A 1px-bordered grid that appears after the hero animation. Scrolling should feel "heavy" (Lenis Scroll) and reveal the component previews.
-> 3. **The "Isolation Chamber" (Specimen Modal):** >    * Clicking a grid item triggers a **GSAP Flip** transition. The card expands to fill the entire viewport.
-> * **Left Pane:** The live, interactive menu component.
-> * **Right Pane:** A "Modular Synth" style control panel with sliders (using Radix UI or custom) to live-edit the GSAP `stagger`, `duration`, `ease`, and `color`.
-> * **Code Overlay:** A toggleable, syntax-highlighted code block that updates its string based on the current slider values.
-> 
-> 
-> 
-> 
-> **The "Elite 5" Navbars to Implement:**
-> 1. **The Glitch Mask:** Text reveal using SVG `mask-image` with a dynamic noise filter.
-> 2. **The Magnetic Ribbon:** Links that behave like physical ribbons, curving toward the mouse.
-> 3. **The 3D Orthographic:** Menu items that rotate on a 3D axis with a shadow-cast effect.
-> 4. **The Kinetic Stagger:** A full-screen overlay where links enter using a heavy `skewY` and staggered opacity.
-> 5. **The Liquid Goo:** A circular navigation menu where items "tear away" from the center with a gooey SVG effect.
-> 
-> 
+    Role: You are a World-Class Creative Developer and Interaction Designer.
 
-**PROMPT END**
+    Task: Refactor the vanta/ui monolith into a single-page gallery featuring 10 Elite Navigation Specimens. Every component must be a complete "Navbar System" (Trigger + Full-screen Overlay + State) rather than a simple link list.
 
----
+    The Elite 10 Navigation Specimens:
 
-### Part 2: The Phase-wise Master Plan
+        GLITCH_MASK: Text revealed through a flickering SVG noise mask.
 
-#### Phase 1: The "Event Horizon" (Core & Hero)
+        MAGNETIC_RIBBON: Links connected by an elastic, cursor-following SVG path.
 
-* **The Blueprint:** Setup Tailwind v4 with `@theme` blocks for your custom "Obsidian" palette.
-* **Hero Animation:** Use GSAP to create an entrance where the UI "boots up." The text should have a flicker effect (0% to 100% opacity randomly) before settling into a sharp, static state.
-* **Monolith State:** Implement a `SpecimenContext` to track which menu is active (null = grid view, id = isolation view).
+        KINETIC_STAGGER: Heavy skewY entrance with diagonal panel "slices."
 
-#### Phase 2: The "Isolation Chamber" (The Modal)
+        LIQUID_GOO: Items that "tear away" from a central liquid blob using SVG <filter>.
 
-* **The Transition:** Do not use standard React modals. Use a `div` that lives in the grid and "flips" to full-screen using the **GSAP Flip Plugin**. This is the key to Awwward-level UX—zero layout jumps.
-* **The Configurator:** Build the parameter sliders. These must be wired to CSS variables or GSAP `onUpdate` functions so the menu reacts **instantly** without a re-render lag.
-* **Customization Engine:** Use a "Clipboard Logic" that takes the current slider states and injects them into a template string of the component's code.
+        3D_ORTHO: Orthographic perspective shift where the page scales down into a 3D card.
 
-#### Phase 3: The "Elite 5" (Component Build)
+        RADIAL_PANIC: A circular menu that expands from the cursor, physically pushing page elements.
 
-* **Component 1: The Glitch Mask.** Focus on the CSS `mask-image` property. Use GSAP to animate the `mask-position` to reveal text.
-* **Component 2: The Magnetic Ribbon.** Use `gsap.quickSetter` for the mouse coordinates and a custom Bezier curve formula to "bend" the menu items toward the cursor.
-* **Component 3: The 3D Orthographic.** Leverage `transform-style: preserve-3d`. On hover, use GSAP to rotate the parent container while counter-rotating the child text to keep it readable but "deep."
-* **Component 4: The Kinetic Stagger.** A full-screen menu where the background is a solid color that "slices" open to reveal the links.
-* **Component 5: The Liquid Goo.** Use a `<filter id="goo">` in your SVG. Animate the `cx` and `cy` of the menu circles using Framer Motion's `layout` prop for that "sticky" detachment.
+        ASCII_DISTORT: High-speed character shuffling that "assembles" into nav links.
 
-#### Phase 4: The "Vanta" Polish (Final UX)
+        CHRONO_BLUR: Nav items that leave a "motion blur" trailing ghost using GSAP trails.
 
-* **The Cursor:** Implement a custom cursor that turns into a "View" icon over grid cards and a "Drag" icon over sliders.
-* **Audio Feedback:** Add a subtle, high-frequency "blip" sound when a specimen is opened and a low-frequency "thud" when closed.
-* **Performance:** Run a GSAP `ticker` check to ensure the landing animation stays at a locked 60fps even with the noise overlays.
+        FRACTURE_SLIDE: Links that split horizontally to reveal sub-navigation.
 
----
+        NEURAL_WEB: Nav nodes connected by dynamic lines that react to cursor proximity.
 
-### Phase 5: Implementation of the "Elite 5" Navbars
+    Core Engineering Requirements:
 
-| Component | Interaction Logic | "Sexy" Detail |
-| --- | --- | --- |
-| **01. Glitch Mask** | GSAP `to()` animating SVG displacement map. | Text "jitters" only on the edges of the mask. |
-| **02. Magnetic Ribbon** | `lerp` (Linear Interpolation) for mouse follow. | The ribbon has a gradient "sheen" that moves with the mouse. |
-| **03. 3D Ortho** | `rotateX` and `rotateY` based on cursor distance. | Shadows are cast onto a 3D grid plane behind the text. |
-| **04. Kinetic Stagger** | Heavy `skewY(-20deg)` on entrance, `0deg` on settle. | The letters "fall" into place with an elastic bounce. |
-| **05. Liquid Goo** | SVG `<feColorMatrix>` + `<feGaussianBlur>`. | Items merge back into a single "dot" when the menu closes. |
+        State-Driven Overlays: Use a local isOpen state in each component. The overlay must be fixed inset-0 with a GSAP entrance/exit timeline.
 
----
+        Dynamic Export Engine: Integrate with IsolationContext.tsx. Each component must provide a sourceTemplate string containing placeholders like {{STAGGER}}, {{DURATION}}, and {{SKEW}}.
 
+        Surgical UX: > * Hero: An "Event Horizon" entrance where shards of "VANTA/UI" repel the mouse.
+
+            Grid: A "Surveillance Matrix" with razor-thin 1px borders and scanline animations.
+
+            Audio: Trigger playBlip() on hover and playThud() on state changes.
+
+    Deliverables:
+
+        Refactor page.tsx for the "Elite 10" grid.
+
+        Create the "Full Overlay" logic for all 10 specimens.
+
+        Implement the exportCurrentCode logic in the Configurator.
+
+PROMPT END
+Part 2: Phased Master Plan for vanta/ui
+Phase 1: The "Blackout" Foundation
+
+    Theme Lock: Strictly define the Obsidian palette in globals.css using Tailwind v4 @theme.
+
+    Audio Integration: Wire useAudioFeedback to the CustomCursor so that every interaction has a physical "weight."
+
+    Monolith State: Ensure IsolationContext is the single source of truth for the active specimen.
+
+Phase 2: The "Surveillance Matrix" (Grid Overhaul)
+
+    High-Density Layout: Refactor the page.tsx grid into a 10-item matrix with asymmetrical sizing (some items taking 2×1 slots).
+
+    Scanline FX: Add a vanta-scanline animation to the grid items that triggers on hover, simulating a technical HUD.
+
+    Flip Transition: Use GSAP Flip to animate the grid card into the isolation view seamlessly.
+
+Phase 3: The "Overlay Engine" (Component Build)
+
+    Standardization: Each of the Elite 10 must use a standardized useGSAP hook for cleanup and performance.
+
+    Specimen Development: Build out the unique logic for the new entries (ASCII, Chrono, Fracture, etc.).
+
+    Placeholders: Embed the {{SKEW}} and {{STAGGER}} markers in each component's local sourceTemplate.
+
+Phase 4: The "Code Forge" (Export Logic)
+
+    Template Injection: Finalize the exportCurrentCode function to replace markers with real-time slider values from the Configurator.
+
+    Toast Notification: Implement a non-intrusive "CODE_COPIED" alert that appears near the cursor.
+
+Phase 5: The Call to Action
+
+    GitHub Star Drive: Explicitly add a "Star the Repo" button in the Configurator footer.https://github.com/Dhruvdesai793/vanta
+
+    Socials: Integrate your links into a "System_Info" footer on the landing page.
+    socials are : https://github.com/Dhruvdesai793  https://www.linkedin.com/in/dhruv-desai-b0779b370/  https://x.com/Noctravellian
