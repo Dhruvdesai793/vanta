@@ -52,11 +52,16 @@ export default function Home() {
   }, { scope: container });
 
   const gridItems = [
-    { id: 'menu-1', title: 'GLITCH_MASK', tech: 'SVG_NOISE', number: '//01' },
-    { id: 'menu-2', title: 'MAGNETIC_RIBBON', tech: 'LERP_PHYSICS', number: '//02' },
-    { id: 'menu-3', title: 'KINETIC_STAGGER', tech: 'GSAP_SKEW', number: '//03' },
-    { id: 'menu-4', title: 'LIQUID_GOO', tech: 'FE_MATRIX', number: '//04' },
-    { id: 'menu-5', title: '3D_ORTHO', tech: 'CSS_PROPS', number: '//05' },
+    { id: 'menu-1', title: 'GLITCH_MASK', tech: 'SVG_NOISE', number: '//01', colSpan: '' },
+    { id: 'menu-2', title: 'MAGNETIC_RIBBON', tech: 'LERP_PHYSICS', number: '//02', colSpan: '' },
+    { id: 'menu-3', title: 'KINETIC_STAGGER', tech: 'GSAP_SKEW', number: '//03', colSpan: 'md:col-span-2' }, // Wide
+    { id: 'menu-4', title: 'LIQUID_GOO', tech: 'FE_MATRIX', number: '//04', colSpan: '' },
+    { id: 'menu-5', title: '3D_ORTHO', tech: 'CSS_PROPS', number: '//05', colSpan: '' },
+    { id: 'menu-6', title: 'RADIAL_PANIC', tech: 'VECTOR_FORCE', number: '//06', colSpan: '' },
+    { id: 'menu-7', title: 'ASCII_DISTORT', tech: 'CHAR_SHUFFLE', number: '//07', colSpan: 'md:col-span-2' }, // Wide
+    { id: 'menu-8', title: 'CHRONO_BLUR', tech: 'MOTION_TRAIL', number: '//08', colSpan: '' },
+    { id: 'menu-9', title: 'FRACTURE_SLIDE', tech: 'CLIP_PATH', number: '//09', colSpan: '' },
+    { id: 'menu-10', title: 'NEURAL_WEB', tech: 'CANVAS_2D', number: '//10', colSpan: 'md:col-span-2' }, // Wide
   ];
 
   return (
@@ -81,12 +86,12 @@ export default function Home() {
 
       {/* 2. SPECIMEN MATRIX (The Sexy Grid) */}
       <section id="grid-section" className="w-full border-t border-[#111]">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[1px] bg-[#111]">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[1px] bg-[#111]">
           {gridItems.map((item) => (
             <div
               key={item.id}
               onClick={(e) => openIsolation(item.id, e.currentTarget)}
-              className="matrix-card aspect-square bg-black p-12 flex flex-col justify-between group cursor-none relative overflow-hidden"
+              className={`matrix-card bg-black p-12 flex flex-col justify-between group cursor-none relative overflow-hidden h-96 ${item.colSpan}`}
             >
               {/* Scanline Effect */}
               <div className="absolute top-0 left-0 w-full h-[2px] bg-vanta-accent/20 -translate-y-full group-hover:animate-scanline" />

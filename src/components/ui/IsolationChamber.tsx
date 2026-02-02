@@ -12,6 +12,11 @@ import { MenuOrtho } from "@/components/vanta/MenuOrtho";
 import { MenuKinetic } from "@/components/vanta/MenuKinetic";
 import { MenuLiquid } from "@/components/vanta/MenuLiquid";
 import { MenuMagnetic } from "@/components/vanta/MenuMagnetic";
+import { MenuRadial } from "@/components/vanta/MenuRadial";
+import { MenuAscii } from "@/components/vanta/MenuAscii";
+import { MenuChrono } from "@/components/vanta/MenuChrono";
+import { MenuFracture } from "@/components/vanta/MenuFracture";
+import { MenuNeural } from "@/components/vanta/MenuNeural";
 
 gsap.registerPlugin(Flip);
 
@@ -21,6 +26,11 @@ const componentRegistry: Record<string, any> = {
     "menu-3": () => <MenuKinetic />,
     "menu-4": () => <MenuLiquid />,
     "menu-5": () => <MenuOrtho />,
+    "menu-6": () => <MenuRadial />,
+    "menu-7": () => <MenuAscii />,
+    "menu-8": () => <MenuChrono />,
+    "menu-9": () => <MenuFracture />,
+    "menu-10": () => <MenuNeural />,
 };
 
 export function IsolationChamber() {
