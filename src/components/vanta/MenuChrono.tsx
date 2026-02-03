@@ -5,119 +5,98 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Configurator, ParamSlider } from "@/components/ui/Configurator";
 import { X, Clock } from "lucide-react";
-import { useAudioFeedback } from "@/hooks/useAudioFeedback";
+import { useIsolation } from "@/context/IsolationContext";
 
 export function MenuChrono() {
     const scope = useRef<HTMLDivElement>(null);
     const [isOpen, setIsOpen] = useState(false);
-    const [config, setConfig] = useState({
-        lag: 0.1,
-        copies: 5
-    });
+    const { config, updateConfig, exportCurrentCode } = useIsolation();
 
-    const { playBlip, playThud } = useAudioFeedback();
     const { contextSafe } = useGSAP({ scope });
 
-    const openMenu = contextSafe(() => {
-        setIsOpen(true);
-        playBlip();
-
-        // Staggered Entrance of Main Links
-        gsap.fromTo(".chrono-main", {
-            x: -100,
-            opacity: 0,
-            skewX: 45
-        }, {
-            x: 0,
-            opacity: 1,
-            skewX: 0,
-            duration: 0.8,
-            stagger: 0.1,
-            ease: "expo.out"
-        });
+    const toggleMenu = contextSafe((open: boolean) => {
+        setIsOpen(open);
+        if (open) {
+            const tl = gsap.timeline();
+            tl.fromTo(".chrono-link", {
+                opacity: 0,
+                filter: "blur(40px)",
+                x: -100,
+            }, {
+                opacity: 1,
+                filter: "blur(0px)",
+                x: 0,
+                duration: config.duration,
+                stagger: config.stagger,
+                ease: "power2.out"
+            });
+            tl.fromTo(".chrono-trail", { scaleX: 0 }, { scaleX: 1, duration: 1, stagger: 0.1 }, "-=0.5");
+        } else {
+            const tl = gsap.timeline({ onComplete: () => setIsOpen(false) });
+            tl.to(".chrono-link", { opacity: 0, filter: "blur(20px)", x: 100, duration: 0.3 });
+        }
     });
 
-    const closeMenu = contextSafe(() => {
-        playThud();
-        const tl = gsap.timeline({ onComplete: () => setIsOpen(false) });
-        tl.to(".chrono-main", { opacity: 0, x: 100, duration: 0.3 });
-    });
+    const sourceTemplate = `
+import React, { useState, useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 
-    // Trail Logic
-    useGSAP(() => {
-        if (!isOpen) return;
+export default function ChronoNavbar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const container = useRef(null);
+  const { contextSafe } = useGSAP({ scope: container });
 
-        const links = gsap.utils.toArray<HTMLElement>(".chrono-item");
-        links.forEach(link => {
-            const main = link.querySelector(".chrono-main");
-            const trails = link.querySelectorAll(".chrono-trail");
-
-            link.addEventListener("mousemove", (e) => {
-                const rect = link.getBoundingClientRect();
-                const x = (e as MouseEvent).clientX - rect.left;
-
-                // Main moves slightly
-                gsap.to(main, { x: x * 0.1, duration: 0.2 });
-
-                // Trails lag behind
-                trails.forEach((trail, i) => {
-                    gsap.to(trail, {
-                        x: x * 0.1,
-                        duration: 0.2 + ((i + 1) * config.lag),
-                        opacity: 0.5 - (i * 0.1),
-                        ease: "power2.out"
-                    });
-                });
-            });
-
-            link.addEventListener("mouseleave", () => {
-                gsap.to([main, trails], { x: 0, duration: 0.5, ease: "elastic.out(1,0.5)" });
-            });
-        });
-
-    }, [isOpen, config]);
-
-    const generateSourceCode = () => {
-        return `
-// Chrono Blur Logic
-trails.forEach((trail, i) => {
-  gsap.to(trail, {
-    x: mouseX,
-    duration: 0.2 + ((i + 1) * ${config.lag}),
-    opacity: ${0.5} - (i * 0.1)
+  const toggle = contextSafe((state) => {
+    setIsOpen(state);
+    if (state) {
+      gsap.fromTo(".link", 
+        { opacity: 0, filter: "blur(40px)", x: -100 }, 
+        { opacity: 1, filter: "blur(0px)", x: 0, duration: {{DURATION}}, stagger: {{STAGGER}}, ease: "power2.out" }
+      );
+    }
   });
-});
-`;
-    };
+
+  return (
+    <div ref={container} className="fixed inset-0 bg-black flex items-center justify-center overflow-hidden">
+      <button onClick={() => toggle(!isOpen)} className="fixed top-10 right-10 z-50 text-white font-mono">
+        {isOpen ? "CLOSE" : "TIME"}
+      </button>
+      <div className="flex flex-col gap-12">
+        {["PAST", "PRESENT", "FUTURE"].map(item => (
+          <div key={item} className="relative">
+            <div className="absolute top-1/2 left-0 w-full h-[1px] bg-white/20 origin-left" />
+            <a className="link relative block text-9xl font-thin tracking-tighter text-white hover:text-vanta-accent transition-colors">
+              {item}
+            </a>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}`;
 
     return (
         <div ref={scope} className="flex w-full h-full bg-[#050505]">
-            <div className="flex-1 relative overflow-hidden bg-[#0a0a0a] flex items-center justify-center">
+            <div className="flex-1 relative overflow-hidden bg-black flex items-center justify-center">
                 {!isOpen && (
                     <button
-                        onClick={openMenu}
-                        className="group w-24 h-24 rounded-full border border-vanta-accent flex items-center justify-center hover:bg-vanta-accent transition-colors"
+                        onClick={() => toggleMenu(true)}
+                        className="group w-24 h-24 border border-white/20 flex items-center justify-center hover:bg-white/5 transition-colors"
                     >
-                        <Clock className="text-white w-8 h-8 group-hover:rotate-[360deg] transition-transform duration-1000" />
+                        <Clock className="text-white w-10 h-10 group-hover:rotate-180 transition-transform duration-1000" />
                     </button>
                 )}
 
                 {isOpen && (
-                    <div className="flex flex-col gap-12 items-center">
-                        <button onClick={closeMenu} className="absolute top-10 right-10 text-white"><X /></button>
-                        {['TIMELINE', 'PAST', 'PRESENT', 'FUTURE'].map((text, i) => (
-                            <div key={i} className="chrono-item relative cursor-pointer group">
-                                {/* Trails (Ghosts) */}
-                                {Array.from({ length: config.copies }).map((_, j) => (
-                                    <span key={j} className="chrono-trail absolute top-0 left-0 text-6xl md:text-9xl font-black text-vanta-accent mix-blend-screen pointer-events-none select-none blur-sm" style={{ opacity: 0 }}>
-                                        {text}
-                                    </span>
-                                ))}
-
-                                {/* Main Text */}
-                                <span className="chrono-main relative z-10 block text-6xl md:text-9xl font-black text-white mix-blend-difference">
+                    <div className="flex flex-col gap-12 items-start">
+                        <button onClick={() => toggleMenu(false)} className="absolute top-10 right-10 text-white"><X /></button>
+                        {['TIMESTAMP', 'INTERVAL', 'DURATION', 'VELOCITY'].map((text, i) => (
+                            <div key={i} className="relative group">
+                                <div className="chrono-trail absolute top-1/2 left-0 w-[120%] h-[1px] bg-vanta-accent/30 origin-left scale-x-0" />
+                                <a href="#" className="chrono-link relative block text-7xl md:text-9xl font-thin tracking-tighter text-white hover:text-vanta-accent transition-all duration-500 hover:tracking-[0.1em]">
                                     {text}
-                                </span>
+                                </a>
                             </div>
                         ))}
                     </div>
@@ -125,16 +104,11 @@ trails.forEach((trail, i) => {
             </div>
 
             <Configurator
-                title="Motion_Trails"
-                description="Temporal Lag"
-                onExport={generateSourceCode}
+                onExport={() => exportCurrentCode("Chrono_Blur", sourceTemplate)}
             >
-                <ParamSlider
-                    label="Lag_Seconds"
-                    val={config.lag}
-                    min={0.05} max={0.5} step={0.05}
-                    onChange={(v) => setConfig(prev => ({ ...prev, lag: v }))}
-                />
+                <ParamSlider label="Stagger" val={config.stagger} min={0} max={0.2} step={0.01} onChange={(v) => updateConfig({ stagger: v })} />
+                <ParamSlider label="Duration" val={config.duration} min={0.3} max={2} step={0.1} onChange={(v) => updateConfig({ duration: v })} />
+                <ParamSlider label="Skew" val={config.skew} min={0} max={45} step={1} onChange={(v) => updateConfig({ skew: v })} />
             </Configurator>
         </div>
     );

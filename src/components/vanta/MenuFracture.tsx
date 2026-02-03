@@ -4,119 +4,117 @@ import { useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Configurator, ParamSlider } from "@/components/ui/Configurator";
-import { X, Split } from "lucide-react";
-import { useAudioFeedback } from "@/hooks/useAudioFeedback";
+import { X, Scissors } from "lucide-react";
+import { useIsolation } from "@/context/IsolationContext";
 
 export function MenuFracture() {
     const scope = useRef<HTMLDivElement>(null);
     const [isOpen, setIsOpen] = useState(false);
-    const [config, setConfig] = useState({
-        splitDistance: 20,
-        angle: 0
-    });
+    const { config, updateConfig, exportCurrentCode } = useIsolation();
 
-    const { playBlip, playThud } = useAudioFeedback();
     const { contextSafe } = useGSAP({ scope });
 
-    const openMenu = contextSafe(() => {
-        setIsOpen(true);
-        playBlip();
-
-        gsap.fromTo(".fracture-container", {
-            gap: "0px"
-        }, {
-            gap: "10px",
-            duration: 0.5,
-            stagger: 0.1
-        });
+    const toggleMenu = contextSafe((open: boolean) => {
+        setIsOpen(open);
+        if (open) {
+            const tl = gsap.timeline();
+            tl.fromTo(".fracture-top", { yPercent: -100 }, { yPercent: 0, duration: 0.6, ease: "power4.inOut" })
+                .fromTo(".fracture-bottom", { yPercent: 100 }, { yPercent: 0, duration: 0.6, ease: "power4.inOut" }, "<")
+                .fromTo(".fracture-link", {
+                    opacity: 0,
+                    y: 100,
+                    skewY: config.skew
+                }, {
+                    opacity: 1,
+                    y: 0,
+                    skewY: 0,
+                    duration: config.duration,
+                    stagger: config.stagger,
+                    ease: "expo.out"
+                }, "-=0.2");
+        } else {
+            const tl = gsap.timeline({ onComplete: () => setIsOpen(false) });
+            tl.to(".fracture-link", { opacity: 0, y: -100, duration: 0.3 });
+            tl.to(".fracture-top", { yPercent: -100, duration: 0.4 }, "-=0.1");
+            tl.to(".fracture-bottom", { yPercent: 100, duration: 0.4 }, "<");
+        }
     });
 
-    const closeMenu = contextSafe(() => {
-        playThud();
-        setIsOpen(false);
-    });
+    const sourceTemplate = `
+import React, { useState, useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 
-    // Hover Fracture Logic
-    useGSAP(() => {
-        if (!isOpen) return;
+export default function FractureNavbar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const container = useRef(null);
+  const { contextSafe } = useGSAP({ scope: container });
 
-        const items = gsap.utils.toArray<HTMLElement>(".fracture-item");
-        items.forEach(item => {
-            const top = item.querySelector(".fracture-top");
-            const bottom = item.querySelector(".fracture-bottom");
+  const toggle = contextSafe((state) => {
+    setIsOpen(state);
+    if (state) {
+      const tl = gsap.timeline();
+      tl.to(".top", { yPercent: 0, duration: 0.6, ease: "power4.inOut" })
+        .to(".bottom", { yPercent: 0, duration: 0.6, ease: "power4.inOut" }, "<")
+        .fromTo(".link", 
+          { opacity: 0, y: 100, skewY: {{SKEW}} }, 
+          { opacity: 1, y: 0, skewY: 0, duration: {{DURATION}}, stagger: {{STAGGER}}, ease: "expo.out" },
+          "-=0.2"
+        );
+    }
+  });
 
-            item.addEventListener("mouseenter", () => {
-                gsap.to(top, { x: -config.splitDistance, opacity: 0.8, duration: 0.3 });
-                gsap.to(bottom, { x: config.splitDistance, opacity: 0.8, duration: 0.3 });
-            });
-
-            item.addEventListener("mouseleave", () => {
-                gsap.to([top, bottom], { x: 0, opacity: 1, duration: 0.3 });
-            });
-        });
-
-    }, [isOpen, config]);
-
-    const generateSourceCode = () => {
-        return `
-// Fracture Split Logic
-gsap.to(".top-half", { x: -${config.splitDistance} });
-gsap.to(".bottom-half", { x: ${config.splitDistance} });
-`;
-    };
+  return (
+    <div ref={container} className="fixed inset-0 overflow-hidden flex items-center justify-center">
+      <div className="top absolute inset-x-0 top-0 h-1/2 bg-black -translate-y-full" />
+      <div className="bottom absolute inset-x-0 bottom-0 h-1/2 bg-black translate-y-full" />
+      <button onClick={() => toggle(!isOpen)} className="fixed top-10 right-10 z-50 text-white font-mono mix-blend-difference">
+        {isOpen ? "CLOSE" : "SPLIT"}
+      </button>
+      <div className="flex flex-col gap-6 relative z-10">
+        {["FRACTURE", "SPLIT", "DIVIDE"].map(item => (
+          <a key={item} className="link block text-9xl font-black text-white hover:text-vanta-accent transition-colors">
+            {item}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}`;
 
     return (
         <div ref={scope} className="flex w-full h-full bg-[#050505]">
-            <div className="flex-1 relative overflow-hidden bg-white text-black flex items-center justify-center">
+            <div className="flex-1 relative overflow-hidden bg-white flex items-center justify-center">
+                <div className="fracture-top absolute top-0 left-0 w-full h-1/2 bg-black z-0 -translate-y-full" />
+                <div className="fracture-bottom absolute bottom-0 left-0 w-full h-1/2 bg-black z-0 translate-y-full" />
+
                 {!isOpen && (
                     <button
-                        onClick={openMenu}
-                        className="group w-24 h-24 bg-black flex items-center justify-center hover:scale-95 transition-transform"
+                        onClick={() => toggleMenu(true)}
+                        className="group w-24 h-24 border border-black flex items-center justify-center hover:bg-black transition-colors"
                     >
-                        <Split className="text-white w-8 h-8 group-hover:rotate-90 transition-transform" />
+                        <Scissors className="text-black group-hover:text-white group-hover:rotate-180 transition-all" />
                     </button>
                 )}
 
                 {isOpen && (
-                    <div className="flex flex-col items-center fracture-container">
-                        <button onClick={closeMenu} className="absolute top-10 right-10 text-black hover:rotate-90 transition-transform"><X /></button>
-                        {['SEISMIC', 'TECTONIC', 'RIFT', 'FAULT'].map((text, i) => (
-                            <div key={i} className="fracture-item relative h-24 md:h-32 w-[600px] cursor-pointer">
-                                {/* Top Half (Clipped) */}
-                                <div className="fracture-top absolute inset-0 overflow-hidden" style={{ clipPath: "polygon(0 0, 100% 0, 100% 50%, 0 50%)" }}>
-                                    <span className="text-8xl md:text-9xl font-black uppercase tracking-tighter absolute top-0 left-1/2 -translate-x-1/2">
-                                        {text}
-                                    </span>
-                                </div>
-
-                                {/* Bottom Half (Clipped) */}
-                                <div className="fracture-bottom absolute inset-0 overflow-hidden" style={{ clipPath: "polygon(0 50%, 100% 50%, 100% 100%, 0 100%)" }}>
-                                    <span className="text-8xl md:text-9xl font-black uppercase tracking-tighter absolute top-0 left-1/2 -translate-x-1/2">
-                                        {text}
-                                    </span>
-                                </div>
-
-                                {/* Reveal Text Behind? */}
-                                <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity z-[-1]">
-                                    <span className="text-xs font-mono bg-black text-white px-2">EXPLORE</span>
-                                </div>
-                            </div>
+                    <div className="flex flex-col gap-8 z-10 text-center">
+                        <button onClick={() => toggleMenu(false)} className="absolute top-10 right-10 text-white"><X /></button>
+                        {['FRAGMENT', 'SPLIT', 'VOID', 'SHATTER'].map((text, i) => (
+                            <a key={i} href="#" className="fracture-link text-6xl md:text-9xl font-black text-white hover:text-vanta-accent transition-all">
+                                {text}
+                            </a>
                         ))}
                     </div>
                 )}
             </div>
 
             <Configurator
-                title="Seismic_Split"
-                description="Shear Distance"
-                onExport={generateSourceCode}
+                onExport={() => exportCurrentCode("Fracture_Slide", sourceTemplate)}
             >
-                <ParamSlider
-                    label="Split_Distance"
-                    val={config.splitDistance}
-                    min={10} max={100} step={5}
-                    onChange={(v) => setConfig(prev => ({ ...prev, splitDistance: v }))}
-                />
+                <ParamSlider label="Stagger" val={config.stagger} min={0} max={0.2} step={0.01} onChange={(v) => updateConfig({ stagger: v })} />
+                <ParamSlider label="Duration" val={config.duration} min={0.3} max={2} step={0.1} onChange={(v) => updateConfig({ duration: v })} />
+                <ParamSlider label="Skew" val={config.skew} min={0} max={45} step={1} onChange={(v) => updateConfig({ skew: v })} />
             </Configurator>
         </div>
     );

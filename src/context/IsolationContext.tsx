@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { useAudioFeedback } from "@/hooks/useAudioFeedback";
 
-// Define the shape of our global modulation parameters
 interface VantaConfig {
     stagger: number;
     duration: number;
@@ -20,7 +19,7 @@ interface IsolationContextType {
     openIsolation: (id: string, element: HTMLElement) => void;
     closeIsolation: () => void;
     updateConfig: (newConfig: Partial<VantaConfig>) => void;
-    exportCurrentCode: (componentName: string, sourceTemplate: string) => void;
+    exportCurrentCode: (componentName: string, sourceTemplate: string) => string;
 }
 
 const IsolationContext = createContext<IsolationContextType | undefined>(undefined);
@@ -28,12 +27,10 @@ const IsolationContext = createContext<IsolationContextType | undefined>(undefin
 export function IsolationProvider({ children }: { children: ReactNode }) {
     const [activeId, setActiveId] = useState<ComponentId>(null);
     const [activeElement, setActiveElement] = useState<HTMLElement | null>(null);
-
-    // Global state for specimen modulation
     const [config, setConfig] = useState<VantaConfig>({
-        stagger: 0.03,
+        stagger: 0.05,
         duration: 0.8,
-        skew: 10,
+        skew: 20,
         physics: 0.5
     });
 
@@ -42,35 +39,28 @@ export function IsolationProvider({ children }: { children: ReactNode }) {
     const openIsolation = (id: string, element: HTMLElement) => {
         setActiveId(id);
         setActiveElement(element);
-        playBlip(); // Audio feedback on entry
+        playBlip();
     };
 
     const closeIsolation = () => {
         setActiveId(null);
         setActiveElement(null);
-        playThud(); // Audio feedback on exit
+        playThud();
     };
 
     const updateConfig = (newConfig: Partial<VantaConfig>) => {
         setConfig(prev => ({ ...prev, ...newConfig }));
     };
 
-    /**
-     * Fixes the "Export Code" functionality by injecting 
-     * current slider values into the component source
-     */
     const exportCurrentCode = (componentName: string, sourceTemplate: string) => {
-        // Replace template placeholders with real-time config values
-        let finalCode = sourceTemplate
-            .replace(/{{STAGGER}}/g, config.stagger.toString())
-            .replace(/{{DURATION}}/g, config.duration.toString())
+        // Injects context config values into the component's string template
+        const finalCode = sourceTemplate
+            .replace(/{{STAGGER}}/g, config.stagger.toFixed(2))
+            .replace(/{{DURATION}}/g, config.duration.toFixed(2))
             .replace(/{{SKEW}}/g, config.skew.toString());
 
-        navigator.clipboard.writeText(finalCode);
-
-        // Sexy console feedback and alert
-        console.log(`%c VANTA/UI %c Exported: ${componentName}`, "background: #0070F3; color: white", "color: #0070F3");
-        alert("// SOURCE_DATA_COPIED_TO_CLIPBOARD");
+        console.log(`%c VANTA/UI %c Exporting: ${componentName}`, "background: #0070F3; color: white", "color: #0070F3");
+        return finalCode;
     };
 
     return (
@@ -90,8 +80,6 @@ export function IsolationProvider({ children }: { children: ReactNode }) {
 
 export function useIsolation() {
     const context = useContext(IsolationContext);
-    if (context === undefined) {
-        throw new Error('useIsolation must be used within a IsolationProvider');
-    }
+    if (!context) throw new Error('useIsolation must be used within IsolationProvider');
     return context;
 }

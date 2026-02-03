@@ -5,33 +5,32 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Configurator, ParamSlider } from "@/components/ui/Configurator";
 import { X, Network } from "lucide-react";
-import { useAudioFeedback } from "@/hooks/useAudioFeedback";
+import { useIsolation } from "@/context/IsolationContext";
 
 export function MenuNeural() {
     const scope = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isOpen, setIsOpen] = useState(false);
-    const [config, setConfig] = useState({
-        connectionDist: 150,
-        nodeSpeed: 1
-    });
+    const { config, updateConfig, exportCurrentCode } = useIsolation();
 
-    const { playBlip, playThud } = useAudioFeedback();
     const { contextSafe } = useGSAP({ scope });
 
-    const openMenu = contextSafe(() => {
-        setIsOpen(true);
-        playBlip();
-
-        gsap.fromTo(canvasRef.current, { opacity: 0 }, { opacity: 1, duration: 1 });
-        gsap.fromTo(".neural-link", { opacity: 0, y: 20 }, { opacity: 1, y: 0, stagger: 0.1, duration: 0.5, delay: 0.5 });
-    });
-
-    const closeMenu = contextSafe(() => {
-        playThud();
-        const tl = gsap.timeline({ onComplete: () => setIsOpen(false) });
-        tl.to(".neural-link", { opacity: 0, y: 20, duration: 0.3 });
-        tl.to(canvasRef.current, { opacity: 0, duration: 0.5 });
+    const toggleMenu = contextSafe((open: boolean) => {
+        setIsOpen(open);
+        if (open) {
+            gsap.fromTo(canvasRef.current, { opacity: 0 }, { opacity: 1, duration: 1 });
+            gsap.fromTo(".neural-link", { opacity: 0, y: 20 }, {
+                opacity: 1,
+                y: 0,
+                stagger: config.stagger,
+                duration: config.duration,
+                delay: 0.5
+            });
+        } else {
+            const tl = gsap.timeline({ onComplete: () => setIsOpen(false) });
+            tl.to(".neural-link", { opacity: 0, y: 20, duration: 0.3 });
+            tl.to(canvasRef.current, { opacity: 0, duration: 0.5 });
+        }
     });
 
     // Canvas Logic
@@ -52,8 +51,8 @@ export function MenuNeural() {
             nodes.push({
                 x: Math.random() * canvas.width,
                 y: Math.random() * canvas.height,
-                vx: (Math.random() - 0.5) * config.nodeSpeed,
-                vy: (Math.random() - 0.5) * config.nodeSpeed
+                vx: (Math.random() - 0.5) * 1,
+                vy: (Math.random() - 0.5) * 1
             });
         }
 
@@ -73,48 +72,37 @@ export function MenuNeural() {
             ctx.fillStyle = "#333";
             ctx.strokeStyle = "#444";
 
-            // Add mouse node
             const allNodes = [...nodes, { x: mouseX, y: mouseY, vx: 0, vy: 0 }];
 
             allNodes.forEach((node, i) => {
-                // Move (skip mouse node)
                 if (i < nodeCount) {
                     node.x += node.vx;
                     node.y += node.vy;
-
                     if (node.x < 0 || node.x > canvas.width) node.vx *= -1;
                     if (node.y < 0 || node.y > canvas.height) node.vy *= -1;
                 }
 
-                // Draw Node
                 ctx.beginPath();
                 ctx.arc(node.x, node.y, 2, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Draw Connections
                 for (let j = i + 1; j < allNodes.length; j++) {
                     const other = allNodes[j];
                     const dx = node.x - other.x;
                     const dy = node.y - other.y;
                     const dist = Math.sqrt(dx * dx + dy * dy);
 
-                    if (dist < config.connectionDist) {
-                        ctx.globalAlpha = 1 - (dist / config.connectionDist);
+                    if (dist < 150) {
+                        ctx.globalAlpha = 1 - (dist / 150);
                         ctx.beginPath();
                         ctx.moveTo(node.x, node.y);
                         ctx.lineTo(other.x, other.y);
-                        // Highlight mouse connections
-                        if (node === allNodes[nodeCount] || other === allNodes[nodeCount]) {
-                            ctx.strokeStyle = "#0070F3";
-                        } else {
-                            ctx.strokeStyle = "#444";
-                        }
+                        ctx.strokeStyle = (node === allNodes[nodeCount] || other === allNodes[nodeCount]) ? "#0070F3" : "#444";
                         ctx.stroke();
                         ctx.globalAlpha = 1;
                     }
                 }
             });
-
             requestAnimationFrame(render);
         };
 
@@ -123,26 +111,54 @@ export function MenuNeural() {
             cancelAnimationFrame(raf);
             window.removeEventListener("mousemove", onMove);
         };
+    }, [isOpen]);
 
-    }, [isOpen, config]);
+    const sourceTemplate = `
+import React, { useState, useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 
-    const generateSourceCode = () => {
-        return `
-// Neural Network Logic
-// Loop through pairs
-if (dist < ${config.connectionDist}) {
-   ctx.globalAlpha = 1 - (dist / ${config.connectionDist});
-   ctx.stroke();
-}
-`;
-    };
+export default function NeuralNavbar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const container = useRef(null);
+  const canvasRef = useRef(null);
+  
+  const { contextSafe } = useGSAP({ scope: container });
+
+  const toggle = contextSafe((state) => {
+    setIsOpen(state);
+    if (state) {
+      gsap.fromTo(".link", { opacity: 0, y: 20 }, { 
+        opacity: 1, y: 0, stagger: {{STAGGER}}, duration: {{DURATION}}, delay: 0.5 
+      });
+    }
+  });
+
+  // Canvas Logic would go here... (Omitted for brevity in this template)
+
+  return (
+    <div ref={container} className="fixed inset-0 bg-black flex items-center justify-center overflow-hidden">
+      <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
+      <button onClick={() => toggle(!isOpen)} className="fixed top-10 right-10 z-50 text-white">
+        {isOpen ? "CLOSE" : "MENU"}
+      </button>
+      <div className="flex flex-col gap-4 text-center">
+        {["NETWORK", "NODES", "DATA"].map(item => (
+          <a key={item} className="link block text-6xl font-thin tracking-widest text-white hover:text-vanta-accent transition-all cursor-pointer">
+            {item}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}`;
 
     return (
         <div ref={scope} className="flex w-full h-full bg-[#050505]">
             <div className="flex-1 relative overflow-hidden bg-black flex items-center justify-center">
                 {!isOpen && (
                     <button
-                        onClick={openMenu}
+                        onClick={() => toggleMenu(true)}
                         className="group w-24 h-24  flex items-center justify-center hover:opacity-80 transition-opacity"
                     >
                         <Network className="text-white w-8 h-8 group-hover:scale-125 transition-transform" />
@@ -153,7 +169,7 @@ if (dist < ${config.connectionDist}) {
                 {isOpen && (
                     <>
                         <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
-                        <button onClick={closeMenu} className="absolute top-10 right-10 text-white z-50"><X /></button>
+                        <button onClick={() => toggleMenu(false)} className="absolute top-10 right-10 text-white z-50"><X /></button>
                         <div className="flex flex-col gap-4 text-center z-10">
                             {['NETWORK', 'NODES', 'DATA', 'SERVER'].map((text, i) => (
                                 <a key={i} href="#" className="neural-link text-6xl font-thin tracking-[0.2em] text-white hover:text-vanta-accent hover:tracking-[0.3em] transition-all duration-300">
@@ -166,16 +182,11 @@ if (dist < ${config.connectionDist}) {
             </div>
 
             <Configurator
-                title="Synaptic_Web"
-                description="Connection Threshold"
-                onExport={generateSourceCode}
+                onExport={() => exportCurrentCode("Neural_Web", sourceTemplate)}
             >
-                <ParamSlider
-                    label="Link_Distance"
-                    val={config.connectionDist}
-                    min={50} max={300} step={10}
-                    onChange={(v) => setConfig(prev => ({ ...prev, connectionDist: v }))}
-                />
+                <ParamSlider label="Stagger" val={config.stagger} min={0} max={0.2} step={0.01} onChange={(v) => updateConfig({ stagger: v })} />
+                <ParamSlider label="Duration" val={config.duration} min={0.3} max={2} step={0.1} onChange={(v) => updateConfig({ duration: v })} />
+                <ParamSlider label="Skew" val={config.skew} min={0} max={45} step={1} onChange={(v) => updateConfig({ skew: v })} />
             </Configurator>
         </div>
     );

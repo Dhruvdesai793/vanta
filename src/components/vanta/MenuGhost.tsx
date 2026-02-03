@@ -5,137 +5,108 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Configurator, ParamSlider } from "@/components/ui/Configurator";
 import { X, QrCode } from "lucide-react";
-import { useAudioFeedback } from "@/hooks/useAudioFeedback";
+import { useIsolation } from "@/context/IsolationContext";
 
 export function MenuGhost() {
     const scope = useRef<HTMLDivElement>(null);
     const [isOpen, setIsOpen] = useState(false);
-    const [config, setConfig] = useState({
-        distortion: 0.5,
-        speed: 0.2
-    });
+    const { config, updateConfig, exportCurrentCode } = useIsolation();
 
-    const { playBlip, playThud } = useAudioFeedback();
     const { contextSafe } = useGSAP({ scope });
 
-    useGSAP(() => {
-        // Animation Logic for Glitch
-        gsap.to("feTurbulence", {
-            attr: { baseFrequency: `0.02 ${0.1 + config.distortion * 0.4}` },
-            duration: 0.2,
-            overwrite: true
-        });
-
-    }, [config]);
-
-    const openMenu = contextSafe(() => {
-        setIsOpen(true);
-        playBlip();
-        // Pure CSS/SVG glitch overlay activation could be state-based or GSAP
-        // Let's animate the noise opacity
-        gsap.fromTo(".noise-overlay", { opacity: 0 }, {
-            opacity: 0.15, duration: 0.1, repeat: 3, yoyo: true, onComplete: () => {
-                gsap.set(".noise-overlay", { opacity: 0.05 });
-            }
-        });
-
-        gsap.fromTo(".glitch-text",
-            { opacity: 0, x: -20 },
-            { opacity: 1, x: 0, duration: 0.1, stagger: 0.05, ease: "steps(2)" }
-        );
+    const toggleMenu = contextSafe((open: boolean) => {
+        setIsOpen(open);
+        if (open) {
+            const tl = gsap.timeline();
+            tl.to(".noise-overlay", { opacity: 0.2, duration: 0.1, repeat: 5, yoyo: true })
+                .fromTo(".ghost-link", {
+                    opacity: 0,
+                    skewX: config.skew,
+                    filter: "blur(20px)"
+                }, {
+                    opacity: 1,
+                    skewX: 0,
+                    filter: "blur(0px)",
+                    duration: config.duration,
+                    stagger: config.stagger,
+                    ease: "power4.out"
+                });
+        } else {
+            const tl = gsap.timeline({ onComplete: () => setIsOpen(false) });
+            tl.to(".ghost-link", { opacity: 0, skewX: -config.skew, filter: "blur(20px)", duration: 0.3 });
+        }
     });
 
-    const closeMenu = contextSafe(() => {
-        setIsOpen(false);
-        playThud();
-    });
+    const sourceTemplate = `
+import React, { useState, useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 
-    const generateSourceCode = () => {
-        return `
-// Glitch Mask Implementation
-import gsap from "gsap";
+export default function GhostNavbar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const container = useRef(null);
+  const { contextSafe } = useGSAP({ scope: container });
 
-// Update displacement map frequency
-gsap.to("feTurbulence", {
-  attr: { baseFrequency: "0.02 ${0.1 + config.distortion * 0.4}" },
-  duration: 0.2
-});
-`;
-    };
+  const toggle = contextSafe((state) => {
+    setIsOpen(state);
+    if (state) {
+      gsap.fromTo(".link", 
+        { opacity: 0, skewX: {{SKEW}}, filter: "blur(20px)" }, 
+        { opacity: 1, skewX: 0, filter: "blur(0px)", duration: {{DURATION}}, stagger: {{STAGGER}}, ease: "power4.out" }
+      );
+    }
+  });
+
+  return (
+    <div ref={container} className="fixed inset-0 bg-black flex items-center justify-center">
+      <div className="absolute inset-0 noise opacity-10 pointer-events-none" />
+      <button onClick={() => toggle(!isOpen)} className="fixed top-10 right-10 z-50 text-white font-mono">
+        {isOpen ? "EXIT" : "INIT"}
+      </button>
+      <div className="flex flex-col gap-8">
+        {["GHOST_01", "GHOST_02", "GHOST_03"].map(item => (
+          <a key={item} className="link block text-9xl font-black text-white mix-blend-difference hover:text-vanta-accent transition-colors">
+            {item}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}`;
 
     return (
         <div ref={scope} className="flex w-full h-full bg-[#050505]">
-            {/* Left Pane: Preview */}
             <div className="flex-1 relative overflow-hidden bg-black flex items-center justify-center">
+                <div className="noise-overlay absolute inset-0 bg-[url('https://media.giphy.com/media/oEI9uWU0WMrQmToJRT/giphy.gif')] bg-cover opacity-0 pointer-events-none mix-blend-screen" />
 
-                {/* Static Background Pattern */}
-                <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#333_1px,transparent_1px)] [background-size:16px_16px]" />
+                {!isOpen && (
+                    <button
+                        onClick={() => toggleMenu(true)}
+                        className="group relative w-32 h-32 border border-[#222] flex items-center justify-center hover:bg-vanta-accent transition-colors"
+                    >
+                        <QrCode className="text-white w-12 h-12 group-hover:scale-110 transition-transform" />
+                        <span className="absolute bottom-4 text-[8px] uppercase tracking-[0.3em] text-[#444]">Scan_To_Enter</span>
+                    </button>
+                )}
 
-                {/* Trigger */}
-                <button
-                    onClick={() => !isOpen && openMenu()}
-                    className="absolute top-10 right-10 w-12 h-12 border border-[#333] flex items-center justify-center text-[#666] hover:bg-white hover:text-black transition-colors z-50 bg-black"
-                >
-                    {isOpen ? <X onClick={(e) => { e.stopPropagation(); closeMenu(); }} /> : <QrCode />}
-                </button>
-
-                {/* Mock Content */}
-                <div className="text-[#333] font-mono text-sm absolute bottom-10 left-10">
-                    ID: 884-291-AX
-                </div>
-
-                {/* Overlay Area */}
-                <div className={`absolute inset-0 z-40 bg-black/90 backdrop-blur-sm flex items-center justify-center ${isOpen ? 'visible' : 'invisible'}`}>
-
-                    {/* SVG Filters */}
-                    <svg className="hidden">
-                        <defs>
-                            <filter id="glitch-filter">
-                                <feTurbulence type="fractalNoise" baseFrequency="0.02 0.15" numOctaves="3" result="warp" />
-                                <feDisplacementMap xChannelSelector="R" yChannelSelector="G" scale="30" in="SourceGraphic" in2="warp" />
-                            </filter>
-                        </defs>
-                    </svg>
-
-                    {/* Noise Overlay */}
-                    <div className="noise-overlay absolute inset-0 bg-white opacity-0 pointer-events-none mix-blend-overlay" />
-
-                    <div className="flex flex-col gap-2">
-                        {['SYSTEM', 'SECURITY', 'NETWORK', 'ACCESS'].map((text, i) => (
-                            <div key={i} className="relative group cursor-pointer glitch-text">
-                                <h2 className="text-7xl md:text-9xl font-black text-[#111] absolute top-0 left-0 w-full select-none">
-                                    {text}
-                                </h2>
-                                <h2
-                                    className="text-7xl md:text-9xl font-black text-white relative z-10 transition-all duration-100 group-hover:text-vanta-accent"
-                                    style={{ filter: "url(#glitch-filter)" }}
-                                >
-                                    {text}
-                                </h2>
-                            </div>
+                {isOpen && (
+                    <div className="flex flex-col gap-10 items-center z-10 w-full">
+                        <button onClick={() => toggleMenu(false)} className="absolute top-10 right-10 text-white hover:rotate-90 transition-transform"><X /></button>
+                        {['SYSTEM_VOID', 'NULL_SECTOR', 'GHOST_DATA', 'SHADOW_ENTRY'].map((text, i) => (
+                            <a key={i} href="#" className="ghost-link text-6xl md:text-9xl font-black text-[#1a1a1a] hover:text-white transition-all duration-500 uppercase tracking-tighter mix-blend-difference">
+                                {text}
+                            </a>
                         ))}
                     </div>
-                </div>
+                )}
             </div>
 
-            {/* Right Pane: Configurator */}
             <Configurator
-                title="Signal_Processing"
-                description="Noise modulation parameters"
-                onExport={generateSourceCode}
+                onExport={() => exportCurrentCode("Ghost_Mask", sourceTemplate)}
             >
-                <ParamSlider
-                    label="Signal_Noise"
-                    val={config.distortion}
-                    min={0} max={1} step={0.01}
-                    onChange={(v) => setConfig(prev => ({ ...prev, distortion: v }))}
-                />
-                <ParamSlider
-                    label="Refresh_Rate"
-                    val={config.speed}
-                    min={0.1} max={2} step={0.1}
-                    onChange={(v) => setConfig(prev => ({ ...prev, speed: v }))}
-                />
+                <ParamSlider label="Stagger" val={config.stagger} min={0} max={0.2} step={0.01} onChange={(v) => updateConfig({ stagger: v })} />
+                <ParamSlider label="Duration" val={config.duration} min={0.3} max={2} step={0.1} onChange={(v) => updateConfig({ duration: v })} />
+                <ParamSlider label="Skew" val={config.skew} min={0} max={45} step={1} onChange={(v) => updateConfig({ skew: v })} />
             </Configurator>
         </div>
     );
